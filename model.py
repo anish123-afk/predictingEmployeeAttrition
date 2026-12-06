@@ -85,31 +85,56 @@ def split_data(df, target_col=TARGET_COL, random_state=42):
     return train_df, test_df, val_df
 
 
-def scale_features(train_df, test_df, val_df, final_test_df, feature_cols):
-    """Fit StandardScaler on train_df and transform train, test, val, and test_dataset."""
-    scaler = StandardScaler()
+def split_data_80_20(df, target_col=TARGET_COL, random_state=42):
+    """Split dataset into 80% train_df and 20% test_df stratified by target."""
+    return train_test_split(
+        df,
+        test_size=0.20,
+        stratify=df[target_col],
+        random_state=random_state,
+    )
 
+
+def _scale_splits(train_df, other_dfs, feature_cols):
+    """Fit StandardScaler on train_df and transform train_df plus each df in other_dfs."""
+    scaler = StandardScaler()
     X_train = pd.DataFrame(
         scaler.fit_transform(train_df[feature_cols]),
         columns=feature_cols,
         index=train_df.index,
     )
-    X_test = pd.DataFrame(
-        scaler.transform(test_df[feature_cols]),
-        columns=feature_cols,
-        index=test_df.index,
-    )
-    X_val = pd.DataFrame(
-        scaler.transform(val_df[feature_cols]),
-        columns=feature_cols,
-        index=val_df.index,
-    )
-    X_test_dataset = pd.DataFrame(
-        scaler.transform(final_test_df[feature_cols]),
-        columns=feature_cols,
-        index=final_test_df.index,
+    scaled_others = [
+        pd.DataFrame(
+            scaler.transform(df[feature_cols]),
+            columns=feature_cols,
+            index=df.index,
+        )
+        for df in other_dfs
+    ]
+    return X_train, scaled_others, scaler
+
+
+def scale_features(train_df, test_df, val_df, final_test_df, feature_cols):
+    """Fit StandardScaler on train_df and transform train, test, val, and test_dataset."""
+    X_train, (X_test, X_val, X_test_dataset), scaler = _scale_splits(
+        train_df, [test_df, val_df, final_test_df], feature_cols
     )
     return X_train, X_test, X_val, X_test_dataset, scaler
+
+
+def prepare_datasets_80_20(train_data=train_dataset, test_data=test_dataset):
+    """Split train_dataset (80/20 stratified), encode target, and scale features."""
+    train_df, test_df = split_data_80_20(train_data)
+    feature_cols = [col for col in train_data.columns if col not in (ID_COL, TARGET_COL)]
+
+    X_train, (X_test, X_test_dataset), scaler = _scale_splits(
+        train_df, [test_df, test_data], feature_cols
+    )
+
+    y_train = train_df[TARGET_COL].map(TARGET_MAP)
+    y_test = test_df[TARGET_COL].map(TARGET_MAP)
+
+    return train_df, test_df, X_train, y_train, X_test, y_test, X_test_dataset, scaler
 
 
 def prepare_datasets(train_data=train_dataset, test_data=test_dataset):
