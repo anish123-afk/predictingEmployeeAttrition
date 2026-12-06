@@ -47,10 +47,15 @@ def tune_model_cv(
     return best_params, best_cv_auc, best_test_probs
 
 
+def get_v2_splits():
+    """Return the 80/20 stratified train_df/test_df splits and scaled arrays."""
+    return prepare_datasets_80_20()
+
+
 def run_v2(model_configs=MODEL_CONFIGS, n_splits=5, save_path="best_model_v2.pkl"):
     """Run V2 pipeline with 80/20 split, engineered features, and 5-Fold Stratified CV."""
     train_df, test_df, X_train, y_train, X_test, y_test, X_test_dataset, _ = (
-        prepare_datasets_80_20()
+        get_v2_splits()
     )
 
     print("V2 80/20 Split Shapes:")
