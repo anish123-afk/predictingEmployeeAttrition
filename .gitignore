@@ -3,4 +3,9 @@
 /catboost_info
 best_model.pkl
 best_model_v2.pkl
+best_catboost_v2.pkl
+best_model_v3.pkl
+best_models_v5.pkl
 roc_comparision.png
+v4_best_params.json
+v5_best_blend.json
